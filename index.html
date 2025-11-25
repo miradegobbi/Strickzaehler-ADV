@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StrickZähler</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#6c63ff">
+<style>
+  body { font-family: sans-serif; margin: 0; padding: 20px; background: #f7f7fb; color: #111; }
+  h1 { margin-bottom: 20px; text-align:center; }
+  .counter { display: flex; flex-direction: column; gap: 20px; }
+  .block { background: #fff; padding: 20px; border-radius: 12px; text-align: center; }
+  .count { font-size: 48px; font-weight: 700; margin: 10px 0; transition: transform 0.1s; }
+  button { padding: 12px 18px; margin: 5px; border: none; border-radius: 10px; background: #6c63ff; color: #fff; cursor: pointer; font-size:16px; }
+  select { padding: 8px; margin-bottom: 10px; font-size:16px; }
+  @media(min-width:600px){ .counter{flex-direction: row;} .block{flex:1;} }
+</style>
+</head>
+<body>
+<h1>🧶 StrickZähler</h1>
+
+<div>
+  <label>Projekt wählen:</label>
+  <select id="projectSelect"></select>
+  <button onclick="addProject()">Neues Projekt</button>
+</div>
+
+<div class="counter">
+  <div class="block">
+    <div>Maschen</div>
+    <div id="stitchCount" class="count">0</div>
+    <button onclick="incStitch()">+1 Masche</button>
+    <button onclick="decStitch()">-1 Masche</button>
+    <button onclick="resetStitch()">Maschen zurücksetzen</button>
+  </div>
+  <div class="block">
+    <div>Reihen</div>
+    <div id="rowCount" class="count">0</div>
+    <button onclick="incRow()">+1 Reihe</button>
+    <button onclick="decRow()">-1 Reihe</button>
+    <button onclick="resetRow()">Reihen zurücksetzen</button>
+  </div>
+</div>
+
+<script>
+let projects = JSON.parse(localStorage.getItem('projects')) || {};
+let currentProject = null;
+
+// Projekt laden oder erstellen
+function init() {
+    let keys = Object.keys(projects);
+    if(keys.length === 0){
+        currentProject = 'Projekt1';
+        projects[currentProject] = {stitches:0, rows:0};
+        localStorage.setItem('projects', JSON.stringify(projects));
+    } else {
+        currentProject = keys[0];
+    }
+    updateProjectSelect();
+    loadProject(currentProject);
+}
+
+// Dropdown aktualisieren
+function updateProjectSelect() {
+    let select = document.getElementById('projectSelect');
+    select.innerHTML = '';
+    for(let p in projects){
+        let opt = document.createElement('option');
+        opt.value = p;
+        opt.textContent = p;
+        select.appendChild(opt);
+    }
+    select.value = currentProject;
+}
+
+// Neues Projekt hinzufügen
+function addProject(){
+    let name = prompt("Name für das neue Projekt:");
+    if(!name) return;
+    if(projects[name]) { alert("Projekt existiert bereits!"); return; }
+    projects[name] = {stitches:0, rows:0};
+    localStorage.setItem('projects', JSON.stringify(projects));
+    currentProject = name;
+    updateProjectSelect();
+    loadProject(name);
+}
+
+// Projektwechsel
+document.getElementById('projectSelect').addEventListener('change', e => {
+    loadProject(e.target.value);
+});
+
+// Aktuelle Werte laden
+let stitches = 0, rows = 0;
+function loadProject(name){
+    currentProject = name;
+    let p = projects[name] || {stitches:0, rows:0};
+    stitches = p.stitches;
+    rows = p.rows;
+    updateDisplay();
+}
+
+// Display aktualisieren und speichern
+function updateDisplay(){
+    document.getElementById('stitchCount').textContent = stitches;
+    document.getElementById('rowCount').textContent = rows;
+    projects[currentProject] = {stitches, rows};
+    localStorage.setItem('projects', JSON.stringify(projects));
+}
+
+// Zählerfunktionen
+function incStitch(){ stitches++; updateDisplay(); }
+function decStitch(){ stitches = Math.max(0, stitches-1); updateDisplay(); }
+function resetStitch(){ stitches = 0; updateDisplay(); }
+
+function incRow(){ rows++; updateDisplay(); }
+function decRow(){ rows = Math.max(0, rows-1); updateDisplay(); }
+function resetRow(){ rows = 0; updateDisplay(); }
+
+init();
+</script>
+</body>
+</html>
